@@ -40,7 +40,7 @@ class CountryAccessTests(TestCase):
     def test_country_list_is_scoped(self):
         response = self.client.get(reverse("countries"))
         self.assertEqual(response.status_code, 200)
-        ids = {item["id"] for item in response.data["items"]}
+        ids = {item["id"] for item in response.data["data"]["items"]}
         self.assertIn(self.westeros.id, ids)
         self.assertNotIn(self.essos.id, ids)
 
@@ -69,7 +69,7 @@ class CountryAccessTests(TestCase):
         ).update(is_active=False)
 
         response = self.client.get(reverse("countries"))
-        ids = {item["id"] for item in response.data["items"]}
+        ids = {item["id"] for item in response.data["data"]["items"]}
         self.assertNotIn(self.westeros.id, ids)
 
         detail = self.client.get(
@@ -114,13 +114,14 @@ class ResponseEnvelopeTests(TestCase):
         self.client.force_authenticate(self.officer)
         response = self.client.get(reverse("countries"))
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["status"], "success")
         for key in (
             "items", "current_page", "items_per_page", "total_pages",
             "total_items", "prev_page_url", "next_page_url",
             "sort_by", "sort_direction", "search_query",
         ):
-            self.assertIn(key, response.data)
-        self.assertEqual(response.data["total_items"], 1)
+            self.assertIn(key, response.data["data"])
+        self.assertEqual(response.data["data"]["total_items"], 1)
 
     def test_detail_endpoint_uses_success_envelope(self):
         self.client.force_authenticate(self.officer)
@@ -148,7 +149,7 @@ class LepAdministratorAccessTests(TestCase):
 
     def test_sees_every_active_country(self):
         response = self.client.get(reverse("countries"))
-        ids = {item["id"] for item in response.data["items"]}
+        ids = {item["id"] for item in response.data["data"]["items"]}
         self.assertEqual(ids, {self.westeros.id, self.essos.id})
 
     def test_can_access_any_country_detail(self):
@@ -268,7 +269,7 @@ class OperationalRecordAccessTests(TestCase):
         )
         response = self.client.get(reverse("records"))
         references = {
-            row["beneficiary_reference"] for row in response.data["items"]
+            row["beneficiary_reference"] for row in response.data["data"]["items"]
         }
         self.assertIn("REF-W", references)
         self.assertNotIn("REF-E", references)

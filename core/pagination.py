@@ -2,6 +2,8 @@ from django.conf import settings
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 
+from .exceptions import success_response
+
 
 class DefaultPaginator(PageNumberPagination):
     """Project-wide list envelope: metadata keys instead of DRF's defaults."""
@@ -31,3 +33,20 @@ class DefaultPaginator(PageNumberPagination):
                 "search_query": request.query_params.get("search", ""),
             }
         )
+
+
+def paginate_and_respond(request, queryset, serializer_class, message="Success", context=None):
+    """Page a queryset and nest the paginator's envelope under data, so
+    plain APIView list endpoints look like every other success_response."""
+    paginator = DefaultPaginator()
+    page = paginator.paginate_queryset(queryset, request)
+    serializer_context = context or {"request": request}
+
+    if page is not None:
+        serializer = serializer_class(page, many=True, context=serializer_context)
+        paginated_data = paginator.get_paginated_response(serializer.data).data
+        return success_response(paginated_data, message)
+
+    # Pagination disabled or not applicable: fall back to a plain list.
+    serializer = serializer_class(queryset, many=True, context=serializer_context)
+    return success_response(serializer.data, message)
