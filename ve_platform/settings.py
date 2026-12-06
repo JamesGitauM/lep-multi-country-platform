@@ -1,3 +1,4 @@
+from datetime import timedelta
 from pathlib import Path
 
 import environ
@@ -138,6 +139,10 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "LEP Multi-Country Platform API",
     "DESCRIPTION": "Country-scoped LEP platform API.",
     "VERSION": "1.0.0",
+}
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=50),
 }
 
 # Production security settings are intentionally not fully configured.
