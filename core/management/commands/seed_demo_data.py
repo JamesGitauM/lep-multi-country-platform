@@ -2,7 +2,7 @@ from django.core.management.base import BaseCommand
 
 from core.models import Country
 
-# Codes must come from COUNTRIES_ONLY (ve_platform/settings.py) — Westeros,
+# Codes must come from COUNTRIES_ONLY (ve_platform/settings.py) - Westeros,
 # Essos and Ulthos are fictional, so these are user-assigned ISO 3166-1
 # codes (XA-XZ), not real country codes.
 COUNTRIES = [

@@ -43,7 +43,7 @@ three shapes, produced by `core.exceptions.custom_exception_handler`,
 { "status": "success", "message": "Success", "data": { "...": "..." } }
 ```
 
-**Paginated list success** — the paginator's envelope is nested under `data`:
+**Paginated list success** - the paginator's envelope is nested under `data`:
 ```json
 {
   "status": "success",
@@ -83,7 +83,7 @@ field → messages:
 | `UNAUTHORIZED` | 401 | No/invalid credentials |
 | `AUTHENTICATION_FAILED` | 401 | JWT invalid/expired (SimpleJWT-specific) |
 | `FORBIDDEN` | 403 | Authenticated, but not authorized for this country/role |
-| `NOT_FOUND` | 404 | No matching object (or an inactive one — see below) |
+| `NOT_FOUND` | 404 | No matching object (or an inactive one - see below) |
 | `BAD_REQUEST` | 400 | Serializer validation failed |
 | `RATE_LIMIT_EXCEEDED` | 429 | Throttle exceeded (see below); includes `wait_time` in seconds |
 | `INTERNAL_SERVER_ERROR` | 500 | Unhandled server error |
@@ -91,7 +91,7 @@ field → messages:
 
 Note: a country/record that exists but is `is_active=False`, or a country the
 caller has no membership in, both come back as `NOT_FOUND`/`FORBIDDEN`
-respectively — never a 200 with partial/null data, and never a stack trace or
+respectively - never a 200 with partial/null data, and never a stack trace or
 other internal detail in the message.
 
 ## Pagination
@@ -99,7 +99,7 @@ other internal detail in the message.
 `?page=` (default 1) and `?page_size=` (default 20, max 100) on every list
 endpoint. `sort_by`/`sort_dir`/`search` query params are echoed back in the
 envelope for client convenience but are not yet wired to actual
-sort/search behavior on every endpoint — see `TECHNICAL_DECISIONS.md` for
+sort/search behavior on every endpoint - see `TECHNICAL_DECISIONS.md` for
 what's left for `records`' `?country=`/`?status=` filters vs. a full
 `django-filter` `FilterSet`.
 
@@ -118,7 +118,7 @@ seconds.", "wait_time": N}`.
 
 ## Endpoints
 
-### `GET /api/v1/countries/` — list countries
+### `GET /api/v1/countries/` - list countries
 
 Returns active countries the caller may see: all of them for an LEP
 Administrator, otherwise only countries with an active `CountryMembership`.
@@ -136,7 +136,7 @@ Administrator, otherwise only countries with an active `CountryMembership`.
 }
 ```
 
-### `GET /api/v1/countries/{id}/` — country detail
+### `GET /api/v1/countries/{id}/` - country detail
 
 200 + the country if the caller has access; **403** (`FORBIDDEN`) if they
 don't (even if the id is valid and simply belongs to a country they aren't
@@ -148,9 +148,9 @@ at all.
   "data": {"id": 1, "name": "Westeros", "code": "XA", "is_active": true} }
 ```
 
-### `GET /api/v1/dashboard/` — central (consolidated) dashboard
+### `GET /api/v1/dashboard/` - central (consolidated) dashboard
 
-**LEP Administrator only** — 403 for anyone else, regardless of their country
+**LEP Administrator only** - 403 for anyone else, regardless of their country
 memberships.
 
 ```json
@@ -167,7 +167,7 @@ memberships.
 }
 ```
 
-### `GET /api/v1/countries/{id}/dashboard/` — single-country dashboard
+### `GET /api/v1/countries/{id}/dashboard/` - single-country dashboard
 
 200 for LEP Administrators or members of that country; 403 otherwise; 404 for
 a nonexistent/inactive country.
@@ -183,14 +183,14 @@ a nonexistent/inactive country.
 }
 ```
 
-### `GET /api/v1/records/` — list operational records
+### `GET /api/v1/records/` - list operational records
 
 Scoped the same way as countries (all records for an LEP Administrator,
 otherwise only records in countries the caller belongs to). Optional query
 filters: `?country=<id>`, `?status=<DRAFT|PENDING|APPROVED|REJECTED|COMPLETED>`.
 Paginated like every other list endpoint.
 
-### `POST /api/v1/records/` — create an operational record
+### `POST /api/v1/records/` - create an operational record
 
 ```json
 {
@@ -203,18 +203,18 @@ Paginated like every other list endpoint.
 }
 ```
 
-- `created_by` is **never** taken from the request body — the server always
+- `created_by` is **never** taken from the request body - the server always
   sets it to the authenticated user, even if the client supplies a different
   value (that value is silently ignored; it's a read-only serializer field).
 - `program` must belong to `country`, or the request fails with 400
   (`errors.program`).
 - The caller must hold an active `Country Administrator` or `Country Officer`
-  membership in `country` (or be an LEP Administrator) — otherwise 403, even
+  membership in `country` (or be an LEP Administrator) - otherwise 403, even
   though the payload itself may be perfectly valid. This is checked
   independently of the list-scoping above, so swapping `country` in the
   request body cannot be used to create records in a country the caller has
   no access to.
-- `(country, beneficiary_reference)` must be unique — a duplicate reference
+- `(country, beneficiary_reference)` must be unique - a duplicate reference
   *within the same country* is rejected at the database level
   (`IntegrityError` → surfaces as a 400 in normal request handling); the same
   reference *is* allowed to repeat across different countries (see
@@ -223,7 +223,7 @@ Paginated like every other list endpoint.
 Success: `201` with the created record wrapped in the standard success
 envelope (`message: "Record created successfully."`).
 
-### `GET /api/v1/users/` — list users
+### `GET /api/v1/users/` - list users
 
 Scoped the same way: all users for an LEP Administrator, otherwise only users
 who share an active `CountryMembership` with the caller in one of their
@@ -232,27 +232,27 @@ countries.
 ## Error examples
 
 ```json
-// 401 — no/invalid token
+// 401 - no/invalid token
 { "status": "error", "code": "UNAUTHORIZED", "message": "Authentication credentials were not provided." }
 
-// 403 — valid token, wrong country
+// 403 - valid token, wrong country
 { "status": "error", "code": "FORBIDDEN", "message": "Country access denied." }
 
-// 404 — no such country
+// 404 - no such country
 { "status": "error", "code": "NOT_FOUND", "message": "No Country matches the given query." }
 
-// 400 — program/country mismatch
+// 400 - program/country mismatch
 { "status": "error", "code": "BAD_REQUEST", "message": "Invalid request",
   "errors": { "program": ["Program must belong to selected country."] } }
 
-// 429 — throttled
+// 429 - throttled
 { "status": "error", "code": "RATE_LIMIT_EXCEEDED",
   "message": "Too many requests. Try again in 42 seconds.", "wait_time": 42 }
 ```
 
 ## Non-API endpoints
 
-- `GET /health/` — unauthenticated, plain `{"status": "ok"}` (not wrapped in
+- `GET /health/` - unauthenticated, plain `{"status": "ok"}` (not wrapped in
   the standard envelope; this predates the standardization work and is kept
   as a simple health probe).
-- `GET /` — the Bootstrap dashboard (session auth, not part of the JSON API).
+- `GET /` - the Bootstrap dashboard (session auth, not part of the JSON API).
