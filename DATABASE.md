@@ -77,83 +77,83 @@ this wasn't swapped for a custom user model).
 
 ## Table notes
 
-### `Country` — the tenant root
+### `Country` - the tenant root
 
-- `name`, `code` both `unique=True` — either can identify a country
+- `name`, `code` both `unique=True` - either can identify a country
   unambiguously; `name` is human-facing, `code` is the API-facing identifier
-  used elsewhere (e.g. display, not currently a lookup key in any URL — all
+  used elsewhere (e.g. display, not currently a lookup key in any URL - all
   FKs use the numeric `id`).
-- `is_active` — soft-deactivation. Inactive countries disappear from
+- `is_active` - soft-deactivation. Inactive countries disappear from
   dashboards/listings (`Country.objects.filter(is_active=True)` everywhere)
   without deleting their historical records (which would cascade-delete or
-  orphan `Program`/`OperationalRecord` rows — see `on_delete` choices below).
-- `sort_order` — explicit display ordering independent of `id`/`name`.
-- **Indexes**: `(sort_order, name)` — matches `Meta.ordering`, so listing
-  countries doesn't require a sort at query time; `(is_active,)` — every
+  orphan `Program`/`OperationalRecord` rows - see `on_delete` choices below).
+- `sort_order` - explicit display ordering independent of `id`/`name`.
+- **Indexes**: `(sort_order, name)` - matches `Meta.ordering`, so listing
+  countries doesn't require a sort at query time; `(is_active,)` - every
   query filters on it.
 
-### `CountryMembership` — the role/assignment table
+### `CountryMembership` - the role/assignment table
 
-- `UniqueConstraint(user, country)` — a user has **at most one role per
+- `UniqueConstraint(user, country)` - a user has **at most one role per
   country** (Administrator *or* Officer, not both simultaneously in the same
   country). A user can still hold memberships in multiple countries.
-- `on_delete=CASCADE` on both FKs — if a user or country is actually deleted
+- `on_delete=CASCADE` on both FKs - if a user or country is actually deleted
   (not just deactivated), their membership rows are meaningless and should go
   with them.
-- `is_active` — lets an administrator revoke access without losing the
+- `is_active` - lets an administrator revoke access without losing the
   historical record that the assignment once existed (audit-friendlier than
   a hard delete).
-- **Indexes**: `(country, role, is_active)` — the exact shape of the
+- **Indexes**: `(country, role, is_active)` - the exact shape of the
   `can_access_operational_records`/`has_country_role` lookup
-  (`filter(country=..., role=..., is_active=True)`); `(user, is_active)` —
+  (`filter(country=..., role=..., is_active=True)`); `(user, is_active)` -
   the shape of "what are this user's active memberships" (used by
   `UserListAPIView`, the browser dashboard).
 
-### `Program` — country-scoped work categories
+### `Program` - country-scoped work categories
 
-- `UniqueConstraint(country, name)` — program names only need to be unique
+- `UniqueConstraint(country, name)` - program names only need to be unique
   *within* a country; "Relief" can exist in both Westeros and Essos as
   distinct rows.
-- `on_delete=PROTECT` on `country` — deleting a country that still has
+- `on_delete=PROTECT` on `country` - deleting a country that still has
   programs is almost certainly a mistake; fail loudly instead of
   cascade-deleting every program (and transitively every
   `OperationalRecord`) silently.
-- **Index**: `(country, is_active)` — the common "active programs for this
+- **Index**: `(country, is_active)` - the common "active programs for this
   country" query shape.
 
-### `CountryConfiguration` — per-country settings, keyed and JSON-valued
+### `CountryConfiguration` - per-country settings, keyed and JSON-valued
 
-- `UniqueConstraint(country, key)` — one value per key per country; `key` is
+- `UniqueConstraint(country, key)` - one value per key per country; `key` is
   a `SlugField` so it's a stable, URL/identifier-safe string
   (`"max_district_length"`, `"requires_approval_workflow"`, etc.).
-- `value` is a `JSONField` deliberately, not a typed column — see
+- `value` is a `JSONField` deliberately, not a typed column - see
   `TECHNICAL_DECISIONS.md` on why this stays schema-flexible rather than a
   fully normalized settings table.
-- `on_delete=CASCADE` on `country` — configuration has no meaning without its
+- `on_delete=CASCADE` on `country` - configuration has no meaning without its
   country.
 
-### `OperationalRecord` — the beneficiary/operational data
+### `OperationalRecord` - the beneficiary/operational data
 
-- `UniqueConstraint(country, beneficiary_reference)` — a beneficiary
+- `UniqueConstraint(country, beneficiary_reference)` - a beneficiary
   reference is unique **per country**, not globally. Verified directly in
   `core.tests.OperationalRecordAccessTests`: the same reference string is
   rejected as a duplicate within one country (`IntegrityError`) but accepted
   when it appears in two different countries.
-- `on_delete=PROTECT` on both `country` and `program` — records are the
+- `on_delete=PROTECT` on both `country` and `program` - records are the
   "real" business data; deleting a country/program that still has records
   attached should fail loudly rather than silently cascading away beneficiary
   history.
-- `on_delete=PROTECT` on `created_by` — same reasoning: don't let deleting a
+- `on_delete=PROTECT` on `created_by` - same reasoning: don't let deleting a
   user silently delete the records they created. (A deactivated/deleted staff
   account is handled by Django's own `is_active` on `auth.User`, not by
   touching their historical records.)
-- **Indexes**: `(country, status)` — status-filtered listings per country
+- **Indexes**: `(country, status)` - status-filtered listings per country
   (also what `country_dashboard()`'s status breakdown groups by);
-  `(country, registration_date)` — supports `Meta.ordering =
+  `(country, registration_date)` - supports `Meta.ordering =
   ["-registration_date", "-created_at"]` and any future date-range
-  filtering; `(program, status)` — program-level status rollups.
+  filtering; `(program, status)` - program-level status rollups.
 - `status` uses `TextChoices` (`DRAFT/PENDING/APPROVED/REJECTED/COMPLETED`)
-  rather than a free-text field or a separate `Status` lookup table — fixed,
+  rather than a free-text field or a separate `Status` lookup table - fixed,
   small, known set of values; a `TextChoices` gets validation and a
   human-readable label without an extra join.
 
@@ -162,12 +162,12 @@ this wasn't swapped for a custom user model).
 Two layers, deliberately overlapping rather than relying on one:
 
 1. **Database constraints** (`UniqueConstraint`, `on_delete=PROTECT`) are the
-   backstop that holds even if application code has a bug — e.g. nothing
+   backstop that holds even if application code has a bug - e.g. nothing
    *can* insert a duplicate `(country, beneficiary_reference)` pair, full
    stop, regardless of which code path tried.
 2. **Serializer validation** (`OperationalRecordSerializer.validate()`
    checking `program.country_id == country.id`) exists because Django does
-   **not** call `full_clean()` on `save()` — a model-level `clean()` method
+   **not** call `full_clean()` on `save()` - a model-level `clean()` method
    alone would silently not run for ORM `.create()`/`.save()` calls or DRF
    serializer saves unless something explicitly calls `full_clean()`. Putting
    this check in the serializer's `validate()` guarantees it runs on every
@@ -179,7 +179,7 @@ Standard Django flow, nothing bespoke: `python manage.py makemigrations` to
 generate, `python manage.py migrate` to apply. Locally this targets SQLite by
 default (zero-config); setting `DATABASE_URL` (see `README.md`) points the
 same migrations at PostgreSQL (via `docker-compose.yml` locally, or a managed
-Postgres instance in a real deployment) without any migration-file changes —
+Postgres instance in a real deployment) without any migration-file changes -
 Django's migration framework is database-agnostic for everything used here
 (no raw SQL, no Postgres-only field types). In a real deployment, `migrate`
 would run as a release step before the new application version starts

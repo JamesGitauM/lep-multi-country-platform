@@ -44,16 +44,16 @@ as a *required* variable. For reference, what's read from the environment
 | `DJANGO_ALLOWED_HOSTS` | `127.0.0.1,localhost` | comma-separated |
 | `DATABASE_URL` | SQLite file | set to `postgres://lep:lep_dev_password@127.0.0.1:5432/lep` to use the Postgres from `docker-compose up -d` |
 | `DB_CONN_MAX_AGE` | `60` | connection pooling (seconds) |
-| `REDIS_URL` | `redis://127.0.0.1:6380/0` | not currently consumed by any app code — `docker-compose.yml` provisions it for a future caching/throttle-storage need, not wired up yet |
+| `REDIS_URL` | `redis://127.0.0.1:6380/0` | not currently consumed by any app code - `docker-compose.yml` provisions it for a future caching/throttle-storage need, not wired up yet |
 
 Deliberately **not** environment-driven: `COUNTRIES_ONLY` (Westeros/Essos/Ulthos
 are fixed, fictional, and not meant to vary per deployment) and
-`SIMPLE_JWT.ACCESS_TOKEN_LIFETIME` (50 minutes — see
+`SIMPLE_JWT.ACCESS_TOKEN_LIFETIME` (50 minutes - see
 `TECHNICAL_DECISIONS.md`). Both are plain settings in `settings.py`.
 
 ### API
 
-REST API under `/api/v1/` — see [`API.md`](API.md) for the full endpoint
+REST API under `/api/v1/` - see [`API.md`](API.md) for the full endpoint
 list, request/response examples, auth flow, and error format. Interactive
 docs at `/api/docs/` (Swagger UI) once the server is running. A ready-to-import
 Insomnia collection (`insomnia_collection.json`, prefilled with a demo JWT)
@@ -69,9 +69,9 @@ python manage.py runserver
 See `ARCHITECTURE.md`'s "Deployment and maintenance across countries"
 section and the reflection questions in `TECHNICAL_DECISIONS.md`. Short
 version: one deployment, one shared Postgres database, all three countries
-served by the same release — not three separate deployments. Production
+served by the same release - not three separate deployments. Production
 security settings (`SECURE_*`, HSTS, `SESSION_COOKIE_SECURE`, etc.) remain
-intentionally unconfigured, as noted in `settings.py` — this prototype isn't
+intentionally unconfigured, as noted in `settings.py` - this prototype isn't
 expected to be production-ready, per the brief's §9.
 
 ---
