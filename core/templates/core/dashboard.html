@@ -4,14 +4,28 @@
 <div class="d-flex justify-content-between align-items-start mb-4">
   <div>
     <h1 class="h3 mb-1">Central dashboard</h1>
-    <p class="text-muted mb-0">Illustrative starter data, replace with persisted operational data.</p>
+    <p class="text-muted mb-0">Consolidated operational records across all active countries.</p>
   </div>
-  <span class="badge text-bg-secondary">Starter UI</span>
+  <span class="badge text-bg-secondary">LEP Administrator</span>
 </div>
 
-<div class="alert alert-info">
-  <strong>Assessment task:</strong> Implement country-aware access, real dashboard aggregation,
-  APIs, and the underlying database design. This page is intentionally basic.
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <h2 class="h5">Active countries</h2>
+        <div class="display-6">{{ total_countries }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <h2 class="h5">Total records</h2>
+        <div class="display-6">{{ total_records }}</div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="row g-3">
@@ -19,22 +33,16 @@
   <div class="col-md-4">
     <div class="card h-100">
       <div class="card-body">
-        <h2 class="h5">{{ country.name }}</h2>
-        <div class="display-6">{{ country.beneficiaries }}</div>
-        <div class="text-muted small">Illustrative beneficiaries</div>
+        <h2 class="h5">{{ country.country__name }}</h2>
+        <div class="display-6">{{ country.total }}</div>
+        <div class="text-muted small">Operational records</div>
       </div>
     </div>
   </div>
-  {% endfor %}
-</div>
-
-<div class="card mt-4">
-  <div class="card-body">
-    <h2 class="h5">Implementation space</h2>
-    <p class="text-muted mb-0">
-      Add the country and record management workflows you consider necessary.
-      The assessment is evaluated on engineering quality, not visual styling.
-    </p>
+  {% empty %}
+  <div class="col-12">
+    <p class="text-muted mb-0">No active countries with records yet.</p>
   </div>
+  {% endfor %}
 </div>
 {% endblock %}
