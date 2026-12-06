@@ -40,7 +40,7 @@ class CountryAccessTests(TestCase):
     def test_country_list_is_scoped(self):
         response = self.client.get(reverse("countries"))
         self.assertEqual(response.status_code, 200)
-        ids = {item["id"] for item in response.data["results"]}
+        ids = {item["id"] for item in response.data["items"]}
         self.assertIn(self.westeros.id, ids)
         self.assertNotIn(self.essos.id, ids)
 
@@ -55,7 +55,7 @@ class CountryAccessTests(TestCase):
             reverse("country-detail", args=[self.westeros.id])
         )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data["id"], self.westeros.id)
+        self.assertEqual(response.data["data"]["id"], self.westeros.id)
 
     def test_cannot_access_unassigned_country_dashboard(self):
         response = self.client.get(
@@ -69,13 +69,67 @@ class CountryAccessTests(TestCase):
         ).update(is_active=False)
 
         response = self.client.get(reverse("countries"))
-        ids = {item["id"] for item in response.data["results"]}
+        ids = {item["id"] for item in response.data["items"]}
         self.assertNotIn(self.westeros.id, ids)
 
         detail = self.client.get(
             reverse("country-detail", args=[self.westeros.id])
         )
         self.assertEqual(detail.status_code, 403)
+
+
+class ResponseEnvelopeTests(TestCase):
+    """The custom exception handler and DefaultPaginator standardize every
+    DRF response into a consistent {status, message, data/errors} shape."""
+
+    def setUp(self):
+        self.westeros = Country.objects.create(name="Westeros", code="XA")
+        self.officer = User.objects.create_user(
+            username="officer4", password="safe-test-password",
+        )
+        CountryMembership.objects.create(
+            user=self.officer, country=self.westeros,
+            role=CountryMembership.Role.OFFICER,
+        )
+        self.client = APIClient()
+
+    def test_unauthenticated_request_returns_standard_401_envelope(self):
+        response = self.client.get(reverse("countries"))
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.data["status"], "error")
+        self.assertIn("code", response.data)
+        self.assertIn("message", response.data)
+
+    def test_missing_country_returns_standard_404_envelope(self):
+        self.client.force_authenticate(self.officer)
+        response = self.client.get(
+            reverse("country-detail", args=[999999])
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.data["status"], "error")
+        self.assertEqual(response.data["code"], "NOT_FOUND")
+        self.assertIn("No Country matches", response.data["message"])
+
+    def test_list_endpoint_uses_default_paginator_envelope(self):
+        self.client.force_authenticate(self.officer)
+        response = self.client.get(reverse("countries"))
+        self.assertEqual(response.status_code, 200)
+        for key in (
+            "items", "current_page", "items_per_page", "total_pages",
+            "total_items", "prev_page_url", "next_page_url",
+            "sort_by", "sort_direction", "search_query",
+        ):
+            self.assertIn(key, response.data)
+        self.assertEqual(response.data["total_items"], 1)
+
+    def test_detail_endpoint_uses_success_envelope(self):
+        self.client.force_authenticate(self.officer)
+        response = self.client.get(
+            reverse("country-detail", args=[self.westeros.id])
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["status"], "success")
+        self.assertEqual(response.data["data"]["id"], self.westeros.id)
 
 
 class LepAdministratorAccessTests(TestCase):
@@ -94,7 +148,7 @@ class LepAdministratorAccessTests(TestCase):
 
     def test_sees_every_active_country(self):
         response = self.client.get(reverse("countries"))
-        ids = {item["id"] for item in response.data["results"]}
+        ids = {item["id"] for item in response.data["items"]}
         self.assertEqual(ids, {self.westeros.id, self.essos.id})
 
     def test_can_access_any_country_detail(self):
@@ -106,7 +160,7 @@ class LepAdministratorAccessTests(TestCase):
     def test_can_access_central_dashboard(self):
         response = self.client.get(reverse("api-dashboard"))
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data["total_countries"], 2)
+        self.assertEqual(response.data["data"]["total_countries"], 2)
 
     def test_non_administrator_cannot_access_central_dashboard(self):
         officer = User.objects.create_user(
@@ -181,7 +235,7 @@ class OperationalRecordAccessTests(TestCase):
             self._payload(program=self.essos_program.id),
         )
         self.assertEqual(response.status_code, 400)
-        self.assertIn("program", response.data)
+        self.assertIn("program", response.data["errors"])
 
     def test_unauthorized_user_cannot_create_record_in_unassigned_country(self):
         client = APIClient()
@@ -213,7 +267,9 @@ class OperationalRecordAccessTests(TestCase):
             created_by=self.officer,
         )
         response = self.client.get(reverse("records"))
-        references = {row["beneficiary_reference"] for row in response.data}
+        references = {
+            row["beneficiary_reference"] for row in response.data["items"]
+        }
         self.assertIn("REF-W", references)
         self.assertNotIn("REF-E", references)
 
