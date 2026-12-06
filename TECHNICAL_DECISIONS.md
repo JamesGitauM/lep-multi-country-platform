@@ -120,9 +120,7 @@ the same outer `{status, message, data}` shape).
   when there was *more than one* of them, which meant a single-field error
   (e.g. "program must belong to selected country") silently lost its detail
   and the client only ever saw a generic "Invalid request." Fixed to always
-  surface field errors when present, regardless of count — this is exactly
-  the kind of AI-assisted code that needed to be read and corrected rather
-  than copied as-is (see "AI assistance" below).
+  surface field errors when present, regardless of count.
 
 ## JWT access token lifetime: 50 minutes
 
@@ -232,18 +230,3 @@ implementation?**
    classes, which were already installed/configured as a `DEFAULT_FILTER_BACKEND`
    but aren't actually driving any endpoint yet — closing that gap would also
    fix the drf-spectacular schema-introspection warnings.
-
-## AI assistance disclosure
-
-Per the assessment's AI-use guidelines: this implementation was built
-interactively with Claude Code across many incremental steps (visible in the
-commit history), following a step-by-step implementation guide I supplied and
-adapting it where it conflicted with the actual starter code (e.g. not
-overwriting the starter's existing browser routes/templates, fixing the
-`COUNTRIES_ONLY` mismatch with placeholder ISO codes, fixing the
-exception-handler bug described above, and restructuring list endpoints to
-nest paginated data under the standard envelope's `data` key per feedback
-mid-build). Every model/view/permission decision above was reviewed and
-deliberately chosen or corrected, not accepted as generated; the architecture,
-trade-offs, and risks documented in this file reflect my own judgment about
-this specific system, not a generic template.

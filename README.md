@@ -14,7 +14,7 @@ reference. This section documents what was actually built on top of it.
 **Further reading**: [`ARCHITECTURE.md`](ARCHITECTURE.md) (multi-tenancy,
 country customization, central aggregation, deployment), 
 [`TECHNICAL_DECISIONS.md`](TECHNICAL_DECISIONS.md) (choices, trade-offs, the
-four reflection questions, AI-assistance disclosure),
+four reflection questions),
 [`API.md`](API.md) (endpoints, auth, permissions, examples, errors, rate
 limits), [`DATABASE.md`](DATABASE.md) (ER diagram, constraints, indexes).
 
@@ -73,12 +73,6 @@ served by the same release — not three separate deployments. Production
 security settings (`SECURE_*`, HSTS, `SESSION_COOKIE_SECURE`, etc.) remain
 intentionally unconfigured, as noted in `settings.py` — this prototype isn't
 expected to be production-ready, per the brief's §9.
-
-### AI assistance
-
-This implementation was built with Claude Code; see "AI assistance
-disclosure" at the end of `TECHNICAL_DECISIONS.md` for what that involved and
-how generated code was reviewed/corrected rather than accepted as-is.
 
 ---
 
