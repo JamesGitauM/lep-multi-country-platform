@@ -2,6 +2,7 @@ import datetime
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
@@ -76,6 +77,38 @@ class CountryAccessTests(TestCase):
             reverse("country-detail", args=[self.westeros.id])
         )
         self.assertEqual(detail.status_code, 403)
+
+
+class ThrottlingTests(TestCase):
+    """DEFAULT_THROTTLE_RATES caps anonymous traffic at 30/min; this proves
+    the limit actually triggers and returns the standardized envelope."""
+
+    def setUp(self):
+        cache.clear()
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_anonymous_requests_are_throttled_past_the_limit(self):
+        client = APIClient()
+        responses = [
+            client.post(
+                reverse("token"),
+                {"username": "no-such-user", "password": "wrong"},
+                format="json",
+            )
+            for _ in range(31)
+        ]
+        # First 30 are allowed through to normal auth handling (401 for bad
+        # credentials); the 31st is rejected by the throttle itself.
+        self.assertTrue(
+            all(r.status_code == 401 for r in responses[:30])
+        )
+        throttled = responses[30]
+        self.assertEqual(throttled.status_code, 429)
+        self.assertEqual(throttled.data["status"], "error")
+        self.assertEqual(throttled.data["code"], "RATE_LIMIT_EXCEEDED")
+        self.assertIn("wait_time", throttled.data)
 
 
 class ResponseEnvelopeTests(TestCase):
