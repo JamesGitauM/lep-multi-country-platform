@@ -24,7 +24,7 @@
       "data": {
         "base_url": "http://127.0.0.1:8000",
         "username": "james",
-        "password": "moste123",
+        "password": "<set-this-locally>",
         "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzk2NTg4OTI1LCJpYXQiOjE3OTY1ODU5MjUsImp0aSI6ImQ1YjkyOGY2MTU1MTQ3YmRhYTRhZWU3ZDRkNTQ1MDgyIiwidXNlcl9pZCI6IjEifQ.OmmxrIRVu96U9jwwHlTH5XYxKWSWk7hNpI97KzJOfxw",
         "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoicmVmcmVzaCIsImV4cCI6MTc5NjY3MjMyNSwiaWF0IjoxNzk2NTg1OTI1LCJqdGkiOiJjNTM3ZWQzZjk4Yzg0NjY5ODE4ZDZmZTg5ODdlOGYwNyIsInVzZXJfaWQiOiIxIn0.jdsGFrl7tED_2mLxtn7NF52Eb_tVEFXXbMJ7Aev-d-M",
         "sample_westeros_country_id": 1,

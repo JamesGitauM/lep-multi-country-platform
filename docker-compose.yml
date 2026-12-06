@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-lep}
       POSTGRES_USER: ${POSTGRES_USER:-lep}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lep_dev_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     ports:
       - "127.0.0.1:5432:5432"   # localhost only - never expose Postgres publicly
     volumes:
