@@ -27,7 +27,18 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django_countries",
     "core",
+]
+
+# LEP operates in fictional countries, not real-world ones, so the field is
+# restricted to just these three rather than exposing django-countries'
+# full ISO 3166-1 list. The codes use the ISO "user-assigned" code space
+# (AA, QM-QZ, XA-XZ, ZZ) reserved for exactly this kind of custom use.
+COUNTRIES_ONLY = [
+    ("XA", "Westeros"),
+    ("XE", "Essos"),
+    ("XU", "Ulthos"),
 ]
 
 MIDDLEWARE = [
