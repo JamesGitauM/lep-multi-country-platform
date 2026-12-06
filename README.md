@@ -4,6 +4,84 @@ This is a small Django + Bootstrap starter application for the Full-Stack Engine
 
 The UI is intentionally minimal. **Visual design is not a major assessment criterion.** Spend your time on architecture, multi-tenancy, database design, API design, security, tests, Git workflow, and technical documentation.
 
+---
+
+## Implementation summary
+
+Sections 1–10 below are the **original assessment brief**, kept as-is for
+reference. This section documents what was actually built on top of it.
+
+**Further reading**: [`ARCHITECTURE.md`](ARCHITECTURE.md) (multi-tenancy,
+country customization, central aggregation, deployment), 
+[`TECHNICAL_DECISIONS.md`](TECHNICAL_DECISIONS.md) (choices, trade-offs, the
+four reflection questions, AI-assistance disclosure),
+[`API.md`](API.md) (endpoints, auth, permissions, examples, errors, rate
+limits), [`DATABASE.md`](DATABASE.md) (ER diagram, constraints, indexes).
+
+### Setup (unchanged from §2, plus what's new)
+
+The base setup in §2 still works as-is. Two additions:
+
+```bash
+# After `python manage.py migrate`, seed the three LEP countries:
+python manage.py seed_demo_data
+
+# Run the test suite (21 tests) and check coverage:
+python manage.py test
+coverage run manage.py test && coverage report   # 92% at last check
+```
+
+### Environment variables
+
+Same `.env` file as the starter (copy `.env.example`); nothing new was added
+as a *required* variable. For reference, what's read from the environment
+(see `ve_platform/settings.py`):
+
+| Variable | Default | Notes |
+|---|---|---|
+| `DJANGO_SECRET_KEY` | dev-only key if `DEBUG=True`; **required** if `DEBUG=False` | |
+| `DJANGO_DEBUG` | `False` | |
+| `DJANGO_ALLOWED_HOSTS` | `127.0.0.1,localhost` | comma-separated |
+| `DATABASE_URL` | SQLite file | set to `postgres://lep:lep_dev_password@127.0.0.1:5432/lep` to use the Postgres from `docker-compose up -d` |
+| `DB_CONN_MAX_AGE` | `60` | connection pooling (seconds) |
+| `REDIS_URL` | `redis://127.0.0.1:6380/0` | not currently consumed by any app code — `docker-compose.yml` provisions it for a future caching/throttle-storage need, not wired up yet |
+
+Deliberately **not** environment-driven: `COUNTRIES_ONLY` (Westeros/Essos/Ulthos
+are fixed, fictional, and not meant to vary per deployment) and
+`SIMPLE_JWT.ACCESS_TOKEN_LIFETIME` (50 minutes — see
+`TECHNICAL_DECISIONS.md`). Both are plain settings in `settings.py`.
+
+### API
+
+REST API under `/api/v1/` — see [`API.md`](API.md) for the full endpoint
+list, request/response examples, auth flow, and error format. Interactive
+docs at `/api/docs/` (Swagger UI) once the server is running. A ready-to-import
+Insomnia collection (`insomnia_collection.json`, prefilled with a demo JWT)
+covers every endpoint.
+
+```bash
+python manage.py runserver
+# then: http://127.0.0.1:8000/api/docs/
+```
+
+### Deployment considerations
+
+See `ARCHITECTURE.md`'s "Deployment and maintenance across countries"
+section and the reflection questions in `TECHNICAL_DECISIONS.md`. Short
+version: one deployment, one shared Postgres database, all three countries
+served by the same release — not three separate deployments. Production
+security settings (`SECURE_*`, HSTS, `SESSION_COOKIE_SECURE`, etc.) remain
+intentionally unconfigured, as noted in `settings.py` — this prototype isn't
+expected to be production-ready, per the brief's §9.
+
+### AI assistance
+
+This implementation was built with Claude Code; see "AI assistance
+disclosure" at the end of `TECHNICAL_DECISIONS.md` for what that involved and
+how generated code was reviewed/corrected rather than accepted as-is.
+
+---
+
 ## 1. Requirements
 
 - Python 3.10+
