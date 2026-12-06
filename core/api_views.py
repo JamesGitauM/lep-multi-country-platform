@@ -2,11 +2,11 @@ from django.contrib.auth import get_user_model
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied
-from rest_framework.generics import ListAPIView
+from rest_framework.generics import ListAPIView, ListCreateAPIView
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .exceptions import success_response
 from .models import Country, OperationalRecord
 from .permissions import (
     can_access_operational_records,
@@ -44,7 +44,7 @@ class CountryDetailAPIView(APIView):
         country = get_object_or_404(Country, pk=pk, is_active=True)
         if not has_country_access(request.user, country):
             raise PermissionDenied("Country access denied.")
-        return Response(CountrySerializer(country).data)
+        return success_response(data=CountrySerializer(country).data)
 
 
 class CentralDashboardAPIView(APIView):
@@ -53,7 +53,7 @@ class CentralDashboardAPIView(APIView):
     def get(self, request):
         if not is_lep_administrator(request.user):
             raise PermissionDenied("LEP Administrator access required.")
-        return Response(central_dashboard())
+        return success_response(data=central_dashboard())
 
 
 class CountryDashboardAPIView(APIView):
@@ -63,42 +63,46 @@ class CountryDashboardAPIView(APIView):
         country = get_object_or_404(Country, pk=pk, is_active=True)
         if not has_country_access(request.user, country):
             raise PermissionDenied("Country access denied.")
-        return Response(country_dashboard(country))
+        return success_response(data=country_dashboard(country))
 
 
-class OperationalRecordListCreateAPIView(APIView):
+class OperationalRecordListCreateAPIView(ListCreateAPIView):
+    serializer_class = OperationalRecordSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         qs = OperationalRecord.objects.select_related(
             "country", "program", "created_by",
         )
-        if is_lep_administrator(self.request.user):
-            return qs
-        return qs.filter(
-            country__memberships__user=self.request.user,
-            country__memberships__is_active=True,
-        ).distinct()
+        if not is_lep_administrator(self.request.user):
+            qs = qs.filter(
+                country__memberships__user=self.request.user,
+                country__memberships__is_active=True,
+            ).distinct()
 
-    def get(self, request):
-        records = self.get_queryset()
-        country_id = request.query_params.get("country")
-        status_value = request.query_params.get("status")
+        country_id = self.request.query_params.get("country")
+        status_value = self.request.query_params.get("status")
         if country_id:
-            records = records.filter(country_id=country_id)
+            qs = qs.filter(country_id=country_id)
         if status_value:
-            records = records.filter(status=status_value)
-        serializer = OperationalRecordSerializer(records, many=True)
-        return Response(serializer.data)
+            qs = qs.filter(status=status_value)
+        return qs
 
-    def post(self, request):
-        serializer = OperationalRecordSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
+    def perform_create(self, serializer):
         country = serializer.validated_data["country"]
-        if not can_access_operational_records(request.user, country):
+        if not can_access_operational_records(self.request.user, country):
             raise PermissionDenied("Record access denied.")
-        serializer.save(created_by=request.user)
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
+        serializer.save(created_by=self.request.user)
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+        return success_response(
+            data=serializer.data,
+            message="Record created.",
+            status_code=status.HTTP_201_CREATED,
+        )
 
 
 class UserListAPIView(ListAPIView):
