@@ -24,7 +24,7 @@ of 1 day.
 ```bash
 curl -X POST http://127.0.0.1:8000/api/v1/token/ \
   -H "Content-Type: application/json" \
-  -d '{"username":"james","password":"moste123"}'
+  -d '{"username":"<your-username>","password":"<your-password>"}'
 # -> {"refresh": "...", "access": "..."}
 
 curl http://127.0.0.1:8000/api/v1/countries/ \

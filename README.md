@@ -42,7 +42,7 @@ as a *required* variable. For reference, what's read from the environment
 | `DJANGO_SECRET_KEY` | dev-only key if `DEBUG=True`; **required** if `DEBUG=False` | |
 | `DJANGO_DEBUG` | `False` | |
 | `DJANGO_ALLOWED_HOSTS` | `127.0.0.1,localhost` | comma-separated |
-| `DATABASE_URL` | SQLite file | set to `postgres://lep:lep_dev_password@127.0.0.1:5432/lep` to use the Postgres from `docker-compose up -d` |
+| `DATABASE_URL` | SQLite file | set to `postgres://lep:<your POSTGRES_PASSWORD>@127.0.0.1:5432/lep` to use the Postgres from `docker-compose up -d` |
 | `DB_CONN_MAX_AGE` | `60` | connection pooling (seconds) |
 | `REDIS_URL` | `redis://127.0.0.1:6380/0` | not currently consumed by any app code - `docker-compose.yml` provisions it for a future caching/throttle-storage need, not wired up yet |
 
